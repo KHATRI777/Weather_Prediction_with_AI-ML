@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WeatherAI | ML Forecast</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">Weather<span>AI</span></a>
+    <span class="status"><i></i> ML model online</span>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="eyebrow">AI-powered weather intelligence</p>
+      <h1>Forecast the weather<br><em>with machine learning.</em></h1>
+      <p class="lead">The model learns from five years of historical weather data and predicts the next seven days for any location.</p>
+
+      <form id="location-form" class="search-box">
+        <label for="location-search">Search a city</label>
+        <div class="search-row">
+          <input id="location-search" type="search" placeholder="Try Kathmandu, London, Tokyo..." autocomplete="off" required>
+          <button type="submit">Predict weather</button>
+        </div>
+        <div id="location-results" class="results" hidden></div>
+      </form>
+    </section>
+
+    <section id="loading" class="loading" hidden>
+      <div class="spinner"></div>
+      <p>Training the model with historical weather data...</p>
+    </section>
+
+    <section id="error" class="error" hidden></section>
+
+    <section id="dashboard" class="dashboard" hidden>
+      <div class="dashboard-head">
+        <div>
+          <p class="eyebrow">ML forecast</p>
+          <h2 id="location-name">Selected location</h2>
+          <p id="coordinates"></p>
+        </div>
+        <span id="updated-at" class="updated"></span>
+      </div>
+
+      <div class="current-grid">
+        <article class="current-card">
+          <p>Current conditions</p>
+          <div class="current-temp"><strong id="current-temp">--</strong><span>°C</span></div>
+          <p id="current-description" class="description">Loading...</p>
+          <div class="current-meta">
+            <span>Feels like <b id="feels-like">--°C</b></span>
+            <span>Humidity <b id="humidity">--%</b></span>
+            <span>Wind <b id="wind">-- km/h</b></span>
+          </div>
+        </article>
+        <article class="model-card">
+          <p>Model information</p>
+          <h3 id="model-name">Random Forest</h3>
+          <dl>
+            <div><dt>Training rows</dt><dd id="training-rows">--</dd></div>
+            <div><dt>Data period</dt><dd id="data-period">--</dd></div>
+            <div><dt>Prediction horizon</dt><dd>7 days</dd></div>
+          </dl>
+        </article>
+      </div>
+
+      <article class="chart-card">
+        <div class="card-head">
+          <div><p class="eyebrow">Temperature outlook</p><h3>Next 7 days</h3></div>
+          <div class="legend"><span><i class="max"></i> Maximum</span><span><i class="min"></i> Minimum</span></div>
+        </div>
+        <canvas id="temperature-chart" width="1000" height="300"></canvas>
+      </article>
+
+      <div id="forecast-grid" class="forecast-grid"></div>
+    </section>
+  </main>
+
+  <footer>Historical data from Open-Meteo · ML by Random Forest</footer>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
