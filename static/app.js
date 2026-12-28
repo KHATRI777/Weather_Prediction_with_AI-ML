@@ -58,18 +58,28 @@ async function loadForecast(location) {
 
 function renderForecast(data) {
   document.querySelector("#location-name").textContent = data.location.name;
+  const timezone = data.timezone ? ` · ${data.timezone}` : "";
   document.querySelector("#coordinates").textContent =
-    `${data.location.latitude.toFixed(3)}, ${data.location.longitude.toFixed(3)} · ${data.timezone}`;
-  document.querySelector("#current-temp").textContent =
-    Math.round(data.current.temperature_2m);
-  document.querySelector("#current-description").textContent =
-    weatherDescription(data.current.weather_code);
-  document.querySelector("#feels-like").textContent =
-    `${Math.round(data.current.apparent_temperature)}°C`;
-  document.querySelector("#humidity").textContent =
-    `${data.current.relative_humidity_2m}%`;
-  document.querySelector("#wind").textContent =
-    `${Math.round(data.current.wind_speed_10m)} km/h`;
+    `${data.location.latitude.toFixed(3)}, ${data.location.longitude.toFixed(3)}${timezone}`;
+  if (data.current_available) {
+    document.querySelector("#current-temp").textContent =
+      Math.round(data.current.temperature_2m);
+    document.querySelector("#current-description").textContent =
+      weatherDescription(data.current.weather_code);
+    document.querySelector("#feels-like").textContent =
+      `${Math.round(data.current.apparent_temperature)}°C`;
+    document.querySelector("#humidity").textContent =
+      `${data.current.relative_humidity_2m}%`;
+    document.querySelector("#wind").textContent =
+      `${Math.round(data.current.wind_speed_10m)} km/h`;
+  } else {
+    document.querySelector("#current-temp").textContent = "--";
+    document.querySelector("#current-description").textContent =
+      data.current_notice || "Live current conditions unavailable";
+    document.querySelector("#feels-like").textContent = "--°C";
+    document.querySelector("#humidity").textContent = "--%";
+    document.querySelector("#wind").textContent = "-- km/h";
+  }
   document.querySelector("#training-rows").textContent =
     data.model.training_rows.toLocaleString();
   document.querySelector("#data-period").textContent =

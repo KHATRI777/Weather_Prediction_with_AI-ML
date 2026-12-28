@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any
@@ -207,25 +208,41 @@ def get_weather_forecast(latitude: float, longitude: float) -> WeatherForecast:
 
 def fetch_current_weather(latitude: float, longitude: float) -> dict[str, Any]:
     """Fetch current conditions and a short official API forecast."""
-    response = requests.get(
-        FORECAST_API,
-        params={
-            "latitude": latitude,
-            "longitude": longitude,
-            "current": "temperature_2m,relative_humidity_2m,apparent_temperature,"
-            "weather_code,wind_speed_10m",
-            "daily": "temperature_2m_max,temperature_2m_min,"
-            "precipitation_sum,weather_code",
-            "forecast_days": 7,
-            "timezone": "auto",
-        },
-        timeout=20,
-    )
-    response.raise_for_status()
-    payload = response.json()
-    if "current" not in payload:
-        raise RuntimeError("Forecast API returned no current weather")
-    return payload
+    params = {
+        "latitude": latitude,
+        "longitude": longitude,
+        "current": "temperature_2m,relative_humidity_2m,apparent_temperature,"
+        "weather_code,wind_speed_10m",
+        "daily": "temperature_2m_max,temperature_2m_min,"
+        "precipitation_sum,weather_code",
+        "forecast_days": 7,
+        "timezone": "auto",
+    }
+    for attempt in range(3):
+        response = requests.get(FORECAST_API, params=params, timeout=20)
+        if response.status_code == 429:
+            if attempt == 2:
+                return {
+                    "current": None,
+                    "timezone": None,
+                    "current_available": False,
+                }
+            retry_after = response.headers.get("Retry-After")
+            try:
+                delay = min(float(retry_after), 5.0)
+            except (TypeError, ValueError):
+                delay = 2**attempt
+            time.sleep(delay)
+            continue
+
+        response.raise_for_status()
+        payload = response.json()
+        if "current" not in payload:
+            raise RuntimeError("Forecast API returned no current weather")
+        payload["current_available"] = True
+        return payload
+
+    raise RuntimeError("Forecast API request did not complete")
 
 
 def search_locations(query: str, count: int = 5) -> list[dict[str, Any]]:

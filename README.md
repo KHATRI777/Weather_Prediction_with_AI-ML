@@ -11,6 +11,7 @@ A complete AI/ML weather prediction dashboard built with Flask and scikit-learn.
 - Produces a recursive seven-day forecast.
 - Displays current conditions, model details, a temperature chart, and daily cards.
 - Caches trained forecasts per location for fast repeated requests.
+- Keeps ML predictions available when the live current-weather API is rate-limited.
 
 ## Run
 

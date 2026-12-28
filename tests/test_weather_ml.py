@@ -1,6 +1,8 @@
 import numpy as np
 import pandas as pd
+import requests
 
+import weather_ml
 from weather_ml import build_feature_row, prepare_training_data
 
 
@@ -34,3 +36,46 @@ def test_feature_row_uses_lagged_values():
     assert row[3] == history["temperature_2m_max"].iloc[19]
     assert row[6] == history["temperature_2m_max"].iloc[13]
     assert row[-1] == history["precipitation_sum"].iloc[:20].tail(7).mean()
+
+
+def test_current_weather_retries_rate_limit(monkeypatch):
+    rate_limited = requests.Response()
+    rate_limited.status_code = 429
+    rate_limited.headers["Retry-After"] = "0"
+    successful = requests.Response()
+    successful.status_code = 200
+    successful._content = (
+        b'{"current":{"temperature_2m":12},"timezone":"Asia/Kathmandu"}'
+    )
+    responses = iter([rate_limited, successful])
+    monkeypatch.setattr(
+        weather_ml.requests,
+        "get",
+        lambda *args, **kwargs: next(responses),
+    )
+    monkeypatch.setattr(weather_ml.time, "sleep", lambda _delay: None)
+
+    result = weather_ml.fetch_current_weather(27.70169, 85.3206)
+
+    assert result["current_available"] is True
+    assert result["current"]["temperature_2m"] == 12
+
+
+def test_current_weather_returns_unavailable_after_rate_limit(monkeypatch):
+    rate_limited = requests.Response()
+    rate_limited.status_code = 429
+    rate_limited.headers["Retry-After"] = "0"
+    monkeypatch.setattr(
+        weather_ml.requests,
+        "get",
+        lambda *args, **kwargs: rate_limited,
+    )
+    monkeypatch.setattr(weather_ml.time, "sleep", lambda _delay: None)
+
+    result = weather_ml.fetch_current_weather(27.70169, 85.3206)
+
+    assert result == {
+        "current": None,
+        "timezone": None,
+        "current_available": False,
+    }

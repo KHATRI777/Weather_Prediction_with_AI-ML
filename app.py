@@ -72,10 +72,19 @@ def predict():
 
     try:
         forecast = cached_forecast(round(latitude, 3), round(longitude, 3))
-        current = fetch_current_weather(latitude, longitude)
     except (requests.RequestException, RuntimeError, ValueError) as exc:
         app.logger.exception("Weather prediction failed")
         return jsonify({"error": f"Prediction failed: {exc}"}), 502
+
+    try:
+        current = fetch_current_weather(latitude, longitude)
+    except (requests.RequestException, RuntimeError, ValueError) as exc:
+        app.logger.warning("Live current weather unavailable: %s", exc)
+        current = {
+            "current": None,
+            "timezone": None,
+            "current_available": False,
+        }
 
     return jsonify(
         {
@@ -84,8 +93,14 @@ def predict():
                 "longitude": longitude,
                 "name": request.args.get("name", "Selected location"),
             },
-            "current": current["current"],
+            "current": current.get("current"),
             "timezone": current.get("timezone"),
+            "current_available": current.get("current_available", False),
+            "current_notice": (
+                "Live current conditions are temporarily unavailable."
+                if not current.get("current_available", False)
+                else None
+            ),
             "model": {
                 "name": "Random Forest",
                 "type": "AI/ML regression and classification",
